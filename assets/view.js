@@ -43,21 +43,22 @@
     return '<h3 class="h3">Warranty</h3><ul class="facts">' + f('shield', '3-year warranty, parts and labour, extendable to 5 years') + f('truck', 'We pay shipping both ways on warranty repairs') + f('chat', 'Lifetime tech support') + '</ul>' +
       '<h3 class="h3">In the box</h3><ul class="facts">' + f('pin', 'Your PC, built and tested at 207 Hyde St, Yarraville') + (RD.kind(p) === 'pc' && D.campaign.on ? f('check', esc(D.campaign.text)) : '') + '</ul>';
   }
-  function detHTML(p, sel, inSheet) {
-    var k = RD.kind(p), tabs = k === 'pc' ? [['specs', 'Full specs'], ['fps', 'Estimated fps'], ['box', 'Warranty and box']] : k === 'ws' ? [['specs', 'Full specs'], ['box', 'Warranty and box']] : [['specs', 'Details']];
+  function detHTML(p, sel) {
+    var k = RD.kind(p), tabs = k === 'pc' ? [['specs', 'Full specs'], ['fps', 'Estimated fps'], ['box', 'Warranty']] : k === 'ws' ? [['specs', 'Full specs'], ['box', 'Warranty']] : [['specs', 'Details']];
     var h = '<div class="det">' + (tabs.length > 1 ? '<div class="tabs" role="tablist">' + tabs.map(function (t, i) { return '<button class="tab" type="button" role="tab" data-tab="' + t[0] + '" aria-selected="' + (i === 0) + '">' + t[1] + '</button>'; }).join('') + '</div>' : '');
-    h += '<div class="panel" role="tabpanel" data-p="specs">' + (inSheet && k !== 'gear' ? optRow(p, RD.groups(p)[1], sel) : '') + '<dl class="spec" data-specs>' + specsHTML(p, sel) + '</dl></div>';
+    h += '<div class="panel" role="tabpanel" data-p="specs"><dl class="spec" data-specs>' + specsHTML(p, sel) + '</dl></div>';
     if (k === 'pc') h += '<div class="panel" role="tabpanel" data-p="fps" hidden>' + fpsHTML(p) + '</div>';
     if (k !== 'gear') h += '<div class="panel" role="tabpanel" data-p="box" hidden>' + boxHTML(p) + '</div>';
     return h + '<div class="det-foot"><button class="lnk" type="button" data-email="' + p.id + '">Email me this PC</button></div></div>';
   }
+  function shipLine(p) { var d = RD.dm(RD.ship(p).date); return RD.kind(p) === 'gear' ? 'Ships by ' + d : 'Free shipping, ships by ' + d; }
   RD.pvHTML = function (p, sel) {
-    var k = RD.kind(p), sh = RD.ship(p), n = p.ph && p.ph.length ? p.ph.length : 1, i, sl = '', dots = '', th = '';
+    var k = RD.kind(p), n = p.ph && p.ph.length ? p.ph.length : 1, i, sl = '', dots = '', th = '';
     for (i = 0; i < n; i++) {
       sl += '<div class="sl">' + RD.pic(p, 900, { i: i, eager: i === 0, alt: p.name + (n > 1 ? ', photo ' + (i + 1) + ' of ' + n : '') }) + '</div>';
       if (n > 1) { dots += '<i' + (i ? '' : ' class="on"') + '></i>'; th += '<button type="button" aria-label="Photo ' + (i + 1) + '" aria-current="' + (i === 0) + '">' + RD.pic(p, 160, { i: i, alt: '' }) + '</button>'; }
     }
-    var ship = k === 'gear' ? 'Ships by ' + RD.dm(sh.date) : 'Free shipping' + (sh.rts ? ', out ' : ' by ') + RD.dm(sh.date);
+    var ship = shipLine(p);
     return '<article class="pv" data-id="' + p.id + '"><div class="pv-gal"><div class="main"><div class="strip" tabindex="0" aria-label="Photos of ' + esc(p.name) + '">' + sl + '</div>' +
       (n > 1 ? '<button class="garr p" type="button" aria-label="Previous photo">' + RD.icon('left') + '</button><button class="garr n" type="button" aria-label="Next photo">' + RD.icon('right') + '</button><div class="dots">' + dots + '</div>' : '') +
       '</div>' + (n > 1 ? '<div class="thumbs">' + th + '</div>' : '') + '</div>' +
@@ -67,7 +68,7 @@
       '<a class="pv-line" href="' + G.url + '" target="_blank" rel="noopener">' + RD.icon('star', 'fill') + '<span>' + G.rating + ' Google, ' + G.read + '</span></a>' +
       (k === 'gear' ? '' : '<div class="opts">' + RD.groups(p).map(function (g) { return optRow(p, g, sel); }).join('') + '</div>') +
       '<div class="pv-act"><button class="btn accent add" type="button" data-add>Add to cart</button><button class="btn ghost sv" type="button" data-save="' + p.id + '" aria-pressed="false" aria-label="Save">' + RD.icon('heart') + '</button></div>' +
-      '<button class="det-bar" type="button" data-det aria-haspopup="dialog">Details' + RD.icon('down') + '</button>' + detHTML(p, sel, false) + '</div></article>';
+      '<button class="det-bar" type="button" data-det aria-haspopup="dialog">Details' + RD.icon('down') + '</button>' + detHTML(p, sel) + '</div></article>';
   };
   RD.cur = null;
   RD.refresh = function () {
@@ -91,12 +92,13 @@
   doc.addEventListener('click', function (e) {
     var t = e.target, c;
     if ((c = t.closest('[data-g]'))) { RD.cur.sel[c.dataset.g] = c.dataset.v === '1' || c.dataset.v === '2' || c.dataset.v === '4' ? +c.dataset.v : c.dataset.v; RD.refresh(); return; }
-    if (t.closest('[data-add]')) {
-      RD.cart.add(RD.cur.p.id, JSON.parse(JSON.stringify(RD.cur.sel)));
+    if ((c = t.closest('[data-add]'))) {
+      var ap = c.dataset.add ? RD.any(c.dataset.add) : RD.cur.p;
+      RD.cart.add(ap.id, JSON.parse(JSON.stringify(c.dataset.add ? RD.defaults(ap) : RD.cur.sel)));
       var l = RD.layer('cart', 'top', 'drawer', 'Cart'); RD.renderCart(); RD.open(l); return;
     }
     if (t.closest('[data-det]')) {
-      var d = RD.layer('ds', 'top', 'tall', 'Details'); $('.sh-body', d).innerHTML = detHTML(RD.cur.p, RD.cur.sel, true); RD.open(d); return;
+      var d = RD.layer('ds', 'top', 'tall', 'Details'); $('.sh-body', d).innerHTML = detHTML(RD.cur.p, RD.cur.sel); RD.open(d); return;
     }
     if ((c = t.closest('[data-tab]'))) {
       var det = c.closest('.det'); $$('[data-tab]', det).forEach(function (b) { b.setAttribute('aria-selected', b === c); });
@@ -157,9 +159,15 @@
   var page = doc.body.dataset.page, main = $('#main');
   function secH(t, href, n) { return '<div class="sec-h"><h2>' + t + '</h2><a href="' + href + '">See all' + (n ? ' ' + n : '') + '</a></div>'; }
   function home() {
-    var min = Math.min.apply(null, RD.pcs.map(function (p) { return p.price; }));
-    var h = '<div class="wrap"><section class="hero"><div class="cta"><h1>Gaming PCs from ' + fmt(min) + '</h1><a class="btn lg" href="gaming-pcs.html">Shop gaming PCs</a><div class="row"><a class="chip" href="gaming-pcs.html?budget=lo">Under $1,500</a><a class="chip" href="gaming-pcs.html?budget=mid">$1,500 to $2,500</a><a class="chip" href="gaming-pcs.html?budget=hi">$2,500 and up</a></div></div>' +
-      '<figure><img src="img/hero-wide.webp" alt="' + esc(D.stills.hero.alt) + '" fetchpriority="high" decoding="async"></figure></section>';
+    /* the first screen is one PC's buy box: photo, name, label and GPU, price, ship date, Google rating, Add to cart */
+    var p = RD.any('talos-core') || RD.pcs[0], u = 'pc.html?id=' + p.id;
+    var h = '<div class="wrap"><section class="hero" aria-label="' + esc(p.name) + '"><h1 class="sr">Radium PCs</h1>' +
+      '<a class="hero-ph" href="' + u + '" data-qv="' + p.id + '">' + RD.pic(p, 900, { eager: true }) + '</a>' +
+      '<div class="cta"><div class="pv-head"><h2><a href="' + u + '" data-qv="' + p.id + '">' + esc(p.name) + '</a></h2><b class="pv-price">' + fmt(p.price) + '</b></div>' +
+      '<p class="pv-lab"><b>' + esc(RD.label(p)) + '</b> · ' + esc(p.gpu) + '</p>' +
+      '<p class="pv-line">' + RD.icon('truck') + '<span>' + shipLine(p) + '</span></p>' +
+      '<a class="pv-line" href="' + G.url + '" target="_blank" rel="noopener">' + RD.icon('star', 'fill') + '<span>' + G.rating + ' Google, ' + G.read + '</span></a>' +
+      '<button class="btn accent lg block" type="button" data-add="' + p.id + '">Add to cart</button></div></section>';
     [[1080, 'Smooth 1080p gaming'], [1440, 'Smooth 1440p gaming'], [2160, '4K gaming']].forEach(function (g) {
       var l = RD.pcs.filter(function (p) { return RD.res(p) === g[0]; }).sort(byPrice);
       h += '<section class="sec">' + secH(g[1], 'gaming-pcs.html?screen=' + g[0], l.length) + '<div class="grid">' + l.slice(0, 4).map(function (p) { return RD.card(p); }).join('') + '</div></section>';
@@ -194,6 +202,8 @@
     var p = RD.any(RD.param('id'));
     if (!p) { main.innerHTML = '<div class="miss"><h1>We couldn’t find that product</h1><a class="btn lg" href="gaming-pcs.html">Shop gaming PCs</a></div>'; return; }
     main.innerHTML = '<div class="pcpage"></div>'; mount($('.pcpage', main), p);
+    var back = { pc: ['gaming-pcs.html', 'Gaming PCs'], ws: ['workstations.html', 'Workstations'], gear: ['accessories.html', 'Accessories'] }[RD.kind(p)];
+    $('.pv-gal', main).insertAdjacentHTML('afterbegin', '<a class="back" href="' + back[0] + '">' + RD.icon('left', 'sm') + back[1] + '</a>');
     doc.title = p.name + ' | Radium PCs design preview';
   }
   function checkout() {

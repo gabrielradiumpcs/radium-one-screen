@@ -107,9 +107,9 @@
   RD.pic = function (p, w, o) { o = o || {}; return '<img src="' + RD.src(p, w, o.i) + '" alt="' + RD.esc(o.alt === undefined ? p.name : o.alt) + '"' + (p.ph && p.ph.length ? '' : ' class="cv"') + (o.eager ? ' fetchpriority="high"' : ' loading="lazy"') + ' decoding="async">'; };
 
   /* ---------- cart ---------- */
-  var cart = RD.store.get('rd-cart', []);
+  var cart = RD.store.get('rd-cart-one', []);
   cart = (Array.isArray(cart) ? cart : []).filter(function (l) { return l && RD.any(l.pid); });
-  function csave() { RD.store.set('rd-cart', cart); RD.renderCart(); }
+  function csave() { RD.store.set('rd-cart-one', cart); RD.renderCart(); }
   RD.cart = {
     lines: function () { return cart; },
     count: function () { return cart.reduce(function (n, l) { return n + l.q; }, 0); },
@@ -128,7 +128,7 @@
     var body = $('#cart .sh-body'); if (!body) return;
     var lines = cart.map(function (l, i) {
       var p = RD.any(l.pid), st = RD.selText(p, l.sel);
-      return '<div class="line"><span class="t">' + RD.pic(p, 160, { alt: '' }) + '</span><div><b>' + RD.esc(RD.short(p)) + '</b><small>' + RD.esc(st || RD.label(p)) + '</small>' +
+      return '<div class="line"><span class="t">' + RD.pic(p, 160, { alt: '' }) + '</span><div><b>' + RD.esc(RD.short(p)) + '</b><small>' + RD.esc(st || RD.label(p)) + '</small><small>Ships by ' + RD.dm(RD.ship(p).date) + '</small>' +
         '<div class="qty" role="group" aria-label="Quantity"><button type="button" data-q="' + i + '" data-d="-1" aria-label="One fewer">' + RD.icon('minus', 'sm') + '</button><span>' + l.q + '</span><button type="button" data-q="' + i + '" data-d="1" aria-label="One more">' + RD.icon('plus', 'sm') + '</button></div>' +
         '<button class="lnk rm" type="button" data-q="' + i + '" data-d="-99">Remove</button></div><span class="pr">' + RD.fmt(RD.unit(p, l.sel) * l.q) + '</span></div>';
     }).join('');
@@ -140,7 +140,7 @@
   };
 
   /* ---------- saved ---------- */
-  var saved = RD.store.get('rd-saved', []);
+  var saved = RD.store.get('rd-saved-one', []);
   RD.isSaved = function (id) { return saved.indexOf(id) > -1; };
   RD.syncSaved = function () {
     var c = $('#savedcnt'); if (c) { c.textContent = saved.length; c.hidden = !saved.length; }
@@ -150,7 +150,7 @@
   RD.toggleSave = function (id) {
     var i = saved.indexOf(id), on = i < 0;
     if (on) saved.push(id); else saved.splice(i, 1);
-    RD.store.set('rd-saved', saved); RD.syncSaved();
+    RD.store.set('rd-saved-one', saved); RD.syncSaved();
     if (on) RD.toast('Saved', 'Email me this PC', function () { RD.openEmail(id); }); else RD.toast('Removed from saved');
   };
   RD.renderSaved = function () {
